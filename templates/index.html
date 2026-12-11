@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Email Authentication Checker</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main>
+    <h1>✉️ Email Authentication Checker</h1>
+    <p>Check SPF, DKIM and DMARC for <strong>your own domain</strong> — and find out whether anyone can send email pretending to be you. Passive DNS reads only: no email is sent, nothing is spoofed.</p>
+
+    {% if error %}
+    <p class="error">{{ error }}</p>
+    {% endif %}
+
+    <form action="{{ url_for('audit') }}" method="post">
+      <label for="domain">Domain</label>
+      <input id="domain" name="domain" type="text" placeholder="your-domain.com" size="50">
+      <button type="submit">Check email authentication</button>
+    </form>
+
+    <h2>Or try a demo</h2>
+    <ul>
+      {% for key, demo in demos.items() %}
+      <li>
+        <form action="{{ url_for('audit') }}" method="post" class="inline">
+          <input type="hidden" name="demo" value="{{ key }}">
+          <button type="submit">{{ demo.label }}</button>
+        </form>
+        — {{ demo.description }}
+      </li>
+      {% endfor %}
+    </ul>
+
+    <h2>Past checks</h2>
+    {% if history %}
+    <table>
+      <tr><th>#</th><th>Domain</th><th>Score</th><th>Grade</th><th>Spoofable</th><th>SPF</th><th>DKIM</th><th>DMARC</th><th>When</th></tr>
+      {% for row in history %}
+      <tr>
+        <td><a href="{{ url_for('show_report', audit_id=row.id) }}">{{ row.id }}</a></td>
+        <td>{{ row.domain }}</td>
+        <td>{{ row.score }}/100</td>
+        <td>{{ row.grade }}</td>
+        <td>{{ "YES" if row.spoofable else "no" }}</td>
+        <td>{{ "yes" if row.spf_found else "NO" }}</td>
+        <td>{{ "yes" if row.dkim_found else "NO" }}</td>
+        <td>{{ "yes" if row.dmarc_found else "NO" }}</td>
+        <td>{{ row.created_at }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}
+    <p>No checks yet.</p>
+    {% endif %}
+
+    <p class="legal"><strong>Legal warning:</strong> only check domains you own or have written permission to test.</p>
+  </main>
+  <footer>
+    <img src="{{ url_for('static', filename='signature.svg') }}" alt="KADIM Mohamed signature" class="signature">
+    <p>BY: KADIM Mohamed</p>
+  </footer>
+</body>
+</html>

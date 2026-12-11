@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Email auth check — {{ audit.domain }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main>
+    <p><a href="{{ url_for('index') }}">← Back to checks</a> · <a href="{{ url_for('show_report_md', audit_id=audit_id) }}">Download Markdown report</a></p>
+    <h1>Email authentication — {{ audit.domain }}</h1>
+    <p class="score">Score: {{ audit.score }}/100 (grade {{ audit.grade }})</p>
+    <p><strong>Spoofable:</strong> {{ "YES — anyone can forge mail from this domain" if audit.spoofable else "No" }}</p>
+    <p>
+      {% for sev in ["critical", "high", "medium", "low", "info"] %}
+        {% if audit.counts.get(sev) %}{{ sev }}: {{ audit.counts[sev] }} {% endif %}
+      {% endfor %}
+    </p>
+
+    <h2>Records</h2>
+    <table>
+      <tr><th>Check</th><th>Result</th></tr>
+      <tr>
+        <td>SPF</td>
+        <td>
+          {% if audit.spf.found %}
+            {{ audit.spf.records[0] }}<br>
+            Ending {{ audit.spf.parsed.all or "?" }}, {{ audit.spf.parsed.lookup_count }} DNS lookup(s)
+            {% if audit.spf.parsed.includes %}, includes: {{ audit.spf.parsed.includes|join(", ") }}{% endif %}
+          {% else %}MISSING{% endif %}
+        </td>
+      </tr>
+      <tr>
+        <td>DKIM</td>
+        <td>
+          {% if audit.dkim.found %}
+            Selector '{{ audit.dkim.selector }}' found, ~{{ audit.dkim.parsed.key_bits }}-bit key<br>
+            <code>{{ audit.dkim.record[:80] }}…</code>
+          {% else %}NOT FOUND (tried: {{ audit.dkim.tried|join(", ") }}){% endif %}
+        </td>
+      </tr>
+      <tr>
+        <td>DMARC</td>
+        <td>
+          {% if audit.dmarc.found %}
+            {{ audit.dmarc.records[0] }}<br>
+            Policy '{{ audit.dmarc.parsed.policy }}'
+            {% if audit.dmarc.parsed.pct is not none %}, pct={{ audit.dmarc.parsed.pct }}{% endif %}
+            {% if audit.dmarc.parsed.rua %}, rua={{ audit.dmarc.parsed.rua }}{% endif %}
+          {% else %}MISSING{% endif %}
+        </td>
+      </tr>
+      <tr>
+        <td>MX</td>
+        <td>
+          {% if audit.mx.found %}
+            {% for pref, host in audit.mx.records %}{{ host }} (pref {{ pref }}){% if not loop.last %}, {% endif %}{% endfor %}
+          {% else %}MISSING{% endif %}
+        </td>
+      </tr>
+    </table>
+
+    <h2>Findings and fixes</h2>
+    {% if audit.findings %}
+    <ul>
+      {% for f in audit.findings %}
+      <li><strong>[{{ f.severity|upper }}] {{ f.check or "site" }}</strong> — {{ f.message }}<br>
+      Fix: {{ f.fix }}</li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p>No problems found.</p>
+    {% endif %}
+
+    <p class="legal"><strong>Legal warning:</strong> only check domains you own or have written permission to test.</p>
+  </main>
+  <footer>
+    <img src="{{ url_for('static', filename='signature.svg') }}" alt="KADIM Mohamed signature" class="signature">
+    <p>BY: KADIM Mohamed</p>
+  </footer>
+</body>
+</html>
